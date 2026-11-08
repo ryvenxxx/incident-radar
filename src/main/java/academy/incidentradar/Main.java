@@ -1,7 +1,9 @@
 package academy.incidentradar;
 
+import academy.incidentradar.cli.IncidentRadar;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import picocli.CommandLine;
 
 /** Точка входа в Incident Radar. */
 public final class Main {
@@ -13,8 +15,9 @@ public final class Main {
     public static void main(String[] args) {
         LOG.debug("Аргументы запуска: {}", String.join(" ", args));
 
-        // TODO: разобрать аргументы и запустить анализ.
-        System.out.println("Incident Radar — шаблон проекта Т-Академии.");
-        System.out.println("Ничего ещё не реализовано. Начни с README.");
+        int exitCode = new CommandLine(new IncidentRadar())
+                .setCaseInsensitiveEnumValuesAllowed(true)
+                .execute(args);
+        System.exit(exitCode);
     }
 }
