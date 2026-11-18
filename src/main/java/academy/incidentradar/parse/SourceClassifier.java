@@ -5,11 +5,16 @@ import academy.incidentradar.model.GlobSource;
 import academy.incidentradar.model.LinkSource;
 import java.net.URI;
 import java.nio.file.Path;
+import org.jspecify.annotations.Nullable;
 
 public final class SourceClassifier {
     private SourceClassifier() {}
 
-    public static InputSource classify(String input) {
+    public static InputSource classify(@Nullable String input) {
+        if (input == null || input.isEmpty()) {
+            throw new IllegalArgumentException("Пустой путь до файла недопустим");
+        }
+
         if (isUrl(input)) {
             return new LinkSource(URI.create(input));
         }

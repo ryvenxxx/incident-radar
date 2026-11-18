@@ -3,6 +3,8 @@ package academy.incidentradar.mandatory.mr1;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import academy.incidentradar.support.CliRunner;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -10,10 +12,10 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /** Обязательные тесты: источники логов. */
 @DisplayName("MR1. Источники логов")
@@ -21,11 +23,16 @@ class LogSourceTest {
 
     private static final Path SAMPLES = Path.of("samples", "logs");
 
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+
     /** Тело успешного ответа тестового сервера — две строки лога. */
     private static final String REMOTE_LOG = """
             93.180.71.3 - - [01/Mar/2025:12:00:20 +0000] "POST /api/v1/accounts HTTP/1.1" 404 3922 "-" "TBankMobile/7.12.0 (iOS 18.1)"
             5.83.131.103 - - [01/Mar/2025:12:00:40 +0000] "GET /api/v1/cards HTTP/1.1" 200 500 "-" "kube-probe/1.30"
             """;
+
+    @TempDir
+    Path tempDir;
 
     private HttpServer server;
 
@@ -40,43 +47,68 @@ class LogSourceTest {
     @DisplayName("Локальный файл читается")
     void readsLocalFile() throws IOException {
         Path file = SAMPLES.resolve("reference-codes.log");
+        Path report = tempDir.resolve("reference-codes.json");
 
-        var result = CliRunner.run("--path", file.toString());
+        var result =
+                CliRunner.run("--path", file.toString(), "--output-format", "json", "--output-path", report.toString());
 
         assertThat(result.exitCode()).isZero();
-        assertThat(logLines(result)).isEqualTo(Files.readAllLines(file));
+
+        JsonNode json = readJson(report);
+        assertThat(json.get("totalRequestsCount").asLong()).isEqualTo(6);
+        assertThat(json.get("codesDistribution").get("200").asLong()).isEqualTo(2);
+        assertThat(json.get("codesDistribution").get("404").asLong()).isEqualTo(1);
+        assertThat(json.get("codesDistribution").get("500").asLong()).isEqualTo(3);
     }
 
     @Test
     @DisplayName("Glob-маска: читаются все подошедшие файлы")
     void readsFilesByGlob() throws IOException {
-        Path firstDay = SAMPLES.resolve("access-2025-03-01.log");
-        Path secondDay = SAMPLES.resolve("access-2025-03-02.log");
-        int linesInBothFiles = Files.readAllLines(firstDay).size()
-                + Files.readAllLines(secondDay).size();
+        Path report = tempDir.resolve("glob.json");
 
-        var result = CliRunner.run("--path", SAMPLES.resolve("access-*.log").toString());
+        var result = CliRunner.run(
+                "--path",
+                SAMPLES.resolve("access-*.log").toString(),
+                "--output-format",
+                "json",
+                "--output-path",
+                report.toString());
 
         assertThat(result.exitCode()).isZero();
-        assertThat(logLines(result)).hasSize(linesInBothFiles);
+        assertThat(readJson(report).get("totalRequestsCount").asLong()).isEqualTo(3000);
     }
 
     @Test
     @DisplayName("Лог читается по URL")
     void readsRemoteFile() throws IOException {
-        var result = CliRunner.run("--path", serve(200, REMOTE_LOG));
+        Path report = tempDir.resolve("remote.json");
+
+        var result = CliRunner.run(
+                "--path", serve(200, REMOTE_LOG), "--output-format", "json", "--output-path", report.toString());
 
         assertThat(result.exitCode()).isZero();
-        assertThat(logLines(result)).isEqualTo(REMOTE_LOG.lines().toList());
+
+        JsonNode json = readJson(report);
+        assertThat(json.get("totalRequestsCount").asLong()).isEqualTo(2);
+        assertThat(json.get("codesDistribution").get("200").asLong()).isEqualTo(1);
+        assertThat(json.get("codesDistribution").get("404").asLong()).isEqualTo(1);
     }
 
     @Test
     @DisplayName("URL вернул 404 -> exit code 2")
     void remote404ExitsWithTwo() throws IOException {
-        var result = CliRunner.run("--path", serve(404, "<html>Not Found</html>"));
+        Path report = tempDir.resolve("not-found.json");
+
+        var result = CliRunner.run(
+                "--path",
+                serve(404, "<html>Not Found</html>"),
+                "--output-format",
+                "json",
+                "--output-path",
+                report.toString());
 
         assertThat(result.exitCode()).isEqualTo(2);
-        assertThat(logLines(result)).isEmpty();
+        assertThat(report).doesNotExist();
     }
 
     /** Поднимает тестовый сервер на свободном порту и возвращает URL: на любой запрос отдаёт заданный код и тело. */
@@ -94,11 +126,8 @@ class LogSourceTest {
         return "http://127.0.0.1:" + httpServer.getAddress().getPort();
     }
 
-    /** Строки лога из вывода: строка лога начинается с IP-адреса, остальные строки — служебные. */
-    private static List<String> logLines(CliRunner.Result result) {
-        return result.stdout()
-                .lines()
-                .filter(line -> line.matches("\\d{1,3}(\\.\\d{1,3}){3} .*"))
-                .toList();
+    /** Читает JSON-отчёт, в который CLI складывает результат обработки источника. */
+    private static JsonNode readJson(Path report) throws IOException {
+        return MAPPER.readTree(Files.readString(report));
     }
 }

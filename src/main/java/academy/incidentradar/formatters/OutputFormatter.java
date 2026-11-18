@@ -1,7 +1,7 @@
 package academy.incidentradar.formatters;
 
-import academy.incidentradar.model.Report;
+import academy.incidentradar.model.Statistics;
 
 public interface OutputFormatter {
-    String format(Report text);
+    String format(Statistics stat);
 }

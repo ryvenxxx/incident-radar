@@ -15,7 +15,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.stream.Stream;
 
-public class InputResolver {
+public final class InputResolver {
     public static final int TIMEOUT_SEC = 10;
 
     /** Ответ 2xx — источник доступен, остальное — ошибка использования. */
@@ -27,9 +27,9 @@ public class InputResolver {
             .connectTimeout(Duration.ofSeconds(TIMEOUT_SEC))
             .build();
 
-    public InputResolver() {}
+    private InputResolver() {}
 
-    public Stream<String> resolve(InputSource inputSource) {
+    public static Stream<String> resolve(InputSource inputSource) {
         if (inputSource instanceof LinkSource(URI uri)) {
             return resolveLink(uri);
         }
@@ -43,16 +43,16 @@ public class InputResolver {
         throw new IllegalArgumentException("Неизвестный источник: " + inputSource);
     }
 
-    private Stream<String> resolveGlob(String pattern) {
+    private static Stream<String> resolveGlob(String pattern) {
         List<Path> files = GlobParser.matchingFiles(pattern);
         if (files.isEmpty()) {
             throw new InputReadException("По маске <<" + pattern + ">> не найдено файлов");
         }
-        return files.stream().flatMap(this::resolveFile);
+        return files.stream().flatMap(InputResolver::resolveFile);
     }
 
     @SuppressWarnings("StreamResourceLeak")
-    private Stream<String> resolveFile(Path file) {
+    private static Stream<String> resolveFile(Path file) {
         try {
             return Files.lines(file);
         } catch (IOException e) {
@@ -60,7 +60,7 @@ public class InputResolver {
         }
     }
 
-    private Stream<String> resolveLink(URI uri) {
+    private static Stream<String> resolveLink(URI uri) {
         HttpRequest request = HttpRequest.newBuilder().uri(uri).build();
 
         HttpResponse<Stream<String>> response;
