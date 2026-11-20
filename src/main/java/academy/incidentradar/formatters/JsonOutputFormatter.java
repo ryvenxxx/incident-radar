@@ -16,13 +16,20 @@ public class JsonOutputFormatter implements OutputFormatter {
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     @Override
-    public String format(Statistics stat) {
+    public String format(Statistics stat, List<String> files) {
         Map<String, Object> result = new LinkedHashMap<>();
 
+        result.put("files", files);
         result.put("totalRequestsCount", stat.totalRequestsCount());
-        result.put("codesDistribution", new TreeMap<>(stat.codesDistribution()));
 
-        List<Map<String, Object>> top10 = new ArrayList<>();
+        Map<String, Object> responseSize = new LinkedHashMap<>();
+        responseSize.put(
+                "average", BigDecimal.valueOf(stat.averageResponseSize()).setScale(2, RoundingMode.HALF_UP));
+        responseSize.put("max", stat.maxResponseSize());
+        responseSize.put("p95", stat.p95ResponseSize());
+        result.put("responseSizeInBytes", responseSize);
+
+        List<Map<String, Object>> resources = new ArrayList<>();
 
         for (Map.Entry<String, Long> entry : stat.top10()) {
             Map<String, Object> resource = new LinkedHashMap<>();
@@ -30,17 +37,11 @@ public class JsonOutputFormatter implements OutputFormatter {
             resource.put("resource", entry.getKey());
             resource.put("requests", entry.getValue());
 
-            top10.add(resource);
+            resources.add(resource);
         }
 
-        result.put("top10", top10);
-
-        result.put(
-                "averageResponseSize",
-                BigDecimal.valueOf(stat.averageResponseSize()).setScale(2, RoundingMode.HALF_UP));
-
-        result.put("maxResponseSize", stat.maxResponseSize());
-        result.put("p95ResponseSize", stat.p95ResponseSize());
+        result.put("resources", resources);
+        result.put("responseCodes", new TreeMap<>(stat.codesDistribution()));
 
         try {
             return MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(result);

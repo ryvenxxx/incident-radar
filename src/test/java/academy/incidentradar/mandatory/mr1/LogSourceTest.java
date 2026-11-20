@@ -56,9 +56,9 @@ class LogSourceTest {
 
         JsonNode json = readJson(report);
         assertThat(json.get("totalRequestsCount").asLong()).isEqualTo(6);
-        assertThat(json.get("codesDistribution").get("200").asLong()).isEqualTo(2);
-        assertThat(json.get("codesDistribution").get("404").asLong()).isEqualTo(1);
-        assertThat(json.get("codesDistribution").get("500").asLong()).isEqualTo(3);
+        assertThat(json.get("responseCodes").get("200").asLong()).isEqualTo(2);
+        assertThat(json.get("responseCodes").get("404").asLong()).isEqualTo(1);
+        assertThat(json.get("responseCodes").get("500").asLong()).isEqualTo(3);
     }
 
     @Test
@@ -90,8 +90,8 @@ class LogSourceTest {
 
         JsonNode json = readJson(report);
         assertThat(json.get("totalRequestsCount").asLong()).isEqualTo(2);
-        assertThat(json.get("codesDistribution").get("200").asLong()).isEqualTo(1);
-        assertThat(json.get("codesDistribution").get("404").asLong()).isEqualTo(1);
+        assertThat(json.get("responseCodes").get("200").asLong()).isEqualTo(1);
+        assertThat(json.get("responseCodes").get("404").asLong()).isEqualTo(1);
     }
 
     @Test

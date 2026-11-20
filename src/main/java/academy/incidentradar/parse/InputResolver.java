@@ -34,7 +34,7 @@ public final class InputResolver {
             return resolveLink(uri);
         }
         if (inputSource instanceof GlobSource(String pattern)) {
-            return resolveGlob(pattern);
+            return resolveGlob(pattern, inputSource.getFiles());
         }
         if (inputSource instanceof FileSource(Path path)) {
             return resolveFile(path);
@@ -43,12 +43,11 @@ public final class InputResolver {
         throw new IllegalArgumentException("Неизвестный источник: " + inputSource);
     }
 
-    private static Stream<String> resolveGlob(String pattern) {
-        List<Path> files = GlobParser.matchingFiles(pattern);
+    private static Stream<String> resolveGlob(String pattern, List<String> files) {
         if (files.isEmpty()) {
             throw new InputReadException("По маске <<" + pattern + ">> не найдено файлов");
         }
-        return files.stream().flatMap(InputResolver::resolveFile);
+        return files.stream().map(Path::of).flatMap(InputResolver::resolveFile);
     }
 
     @SuppressWarnings("StreamResourceLeak")

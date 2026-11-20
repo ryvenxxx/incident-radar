@@ -1,3 +1,7 @@
 package academy.incidentradar.parse;
 
-public interface InputSource {}
+import java.util.List;
+
+public interface InputSource {
+    List<String> getFiles();
+}

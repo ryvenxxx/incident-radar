@@ -11,6 +11,7 @@ import academy.incidentradar.statistics.StatisticCollector;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -31,8 +32,8 @@ public class IncidentRadar implements Callable<Integer> {
 
     @Option(
             names = {"--output-format", "-f"},
-            description = "Формат отчета (json, markdown). По умолчанию: ${DEFAULT-VALUE}")
-    private OutputFormat outputFormat = OutputFormat.JSON;
+            description = "Формат отчета (json, markdown, console). По умолчанию: ${DEFAULT-VALUE}")
+    private OutputFormat outputFormat = OutputFormat.CONSOLE;
 
     @Option(
             names = {"--output-path", "-o"},
@@ -57,7 +58,7 @@ public class IncidentRadar implements Callable<Integer> {
             try (Stream<String> rawLogLine = InputResolver.resolve(source)) {
                 var parsedLines = LineParser.lineParse(rawLogLine, dateRange);
                 var statistics = StatisticCollector.collect(parsedLines);
-                String report = outputFormat.createFormatter().format(statistics);
+                String report = outputFormat.createFormatter().format(statistics, source.getFiles());
 
                 if (pathToOutput == null) {
                     System.out.print(report);
@@ -67,16 +68,22 @@ public class IncidentRadar implements Callable<Integer> {
             } catch (InputReadException | UncheckedIOException | IOException ex) {
                 return 2;
             }
-        } catch (IllegalArgumentException e) {
+        } catch (FileAlreadyExistsException | IllegalArgumentException e) {
             System.out.println(e.getMessage());
             return 2;
         }
         return 0;
     }
 
-    private void validateOutputPath() {
-        if (pathToOutput != null && !pathToOutput.toString().endsWith(outputFormat.getExtension())) {
-            throw new IllegalArgumentException("Указанное расширение не совпадает с выбранным форматом");
+    private void validateOutputPath() throws FileAlreadyExistsException {
+        if (pathToOutput != null) {
+            if (!pathToOutput.toString().endsWith(outputFormat.getExtension())) {
+                throw new IllegalArgumentException("Указанное расширение не совпадает с выбранным форматом");
+            }
+            if (Files.exists(pathToOutput)) {
+                throw new FileAlreadyExistsException(
+                        "Файл по этому пути: '" + pathToOutput.toString() + "' уже существует");
+            }
         }
     }
 }

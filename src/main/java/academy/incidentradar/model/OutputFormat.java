@@ -1,5 +1,6 @@
 package academy.incidentradar.model;
 
+import academy.incidentradar.formatters.ConsoleOutputFormatter;
 import academy.incidentradar.formatters.JsonOutputFormatter;
 import academy.incidentradar.formatters.MarkdownOutputFormatter;
 import academy.incidentradar.formatters.OutputFormatter;
@@ -16,6 +17,13 @@ public enum OutputFormat {
         @Override
         public OutputFormatter createFormatter() {
             return new JsonOutputFormatter();
+        }
+    },
+
+    CONSOLE("") {
+        @Override
+        public OutputFormatter createFormatter() {
+            return new ConsoleOutputFormatter();
         }
     };
 

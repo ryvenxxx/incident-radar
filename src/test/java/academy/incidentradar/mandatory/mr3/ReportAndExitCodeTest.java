@@ -1,47 +1,158 @@
 package academy.incidentradar.mandatory.mr3;
 
-import static org.junit.jupiter.api.Assertions.fail;
+import static org.assertj.core.api.Assertions.assertThat;
 
-import org.junit.jupiter.api.Disabled;
+import academy.incidentradar.support.CliRunner;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
-/** Обязательные тесты: отчёты и коды возврата — blackbox-проверки CLI. */
 @DisplayName("MR3. Отчёты и коды возврата")
 class ReportAndExitCodeTest {
 
+    private static final Path SAMPLES = Path.of("samples", "logs");
+
+    private static final String SIZES_LOG = "reference-sizes.log";
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    @TempDir
+    Path tempDir;
+
     @Test
-    @Disabled("MR3: реализуй тест и удали эту строку")
     @DisplayName("JSON-отчёт валиден и содержит все обязательные поля")
-    void jsonReportIsValidAndComplete() {
-        fail("Тест не реализован");
+    void jsonReportIsValidAndComplete() throws IOException {
+        Path report = tempDir.resolve("report.json");
+
+        var result = run("--output-format", "json", "--output-path", report.toString());
+
+        assertThat(result.exitCode()).as("CLI завершился с ошибкой: %s", result).isZero();
+
+        JsonNode json = readJson(report);
+
+        List<String> fieldNames = new ArrayList<>();
+        json.fieldNames().forEachRemaining(fieldNames::add);
+        assertThat(fieldNames)
+                .containsExactly("files", "totalRequestsCount", "responseSizeInBytes", "resources", "responseCodes");
+
+        JsonNode files = json.get("files");
+        assertThat(files.size()).isEqualTo(1);
+        assertThat(files.get(0).asText()).isEqualTo(SAMPLES.resolve(SIZES_LOG).toString());
+
+        assertThat(json.get("totalRequestsCount").asLong()).isEqualTo(5);
+
+        JsonNode responseSize = json.get("responseSizeInBytes");
+        assertThat(responseSize.get("average").asDouble()).isEqualTo(300.0);
+        assertThat(responseSize.get("max").asLong()).isEqualTo(500);
+        assertThat(responseSize.get("p95").asLong()).isEqualTo(500);
+
+        JsonNode resources = json.get("resources");
+        assertThat(resources.size()).isEqualTo(1);
+        assertThat(resources.get(0).get("resource").asText()).isEqualTo("/api/v1/cards");
+        assertThat(resources.get(0).get("requests").asLong()).isEqualTo(5);
+
+        assertThat(json.get("responseCodes").get("200").asLong()).isEqualTo(5);
     }
 
     @Test
-    @Disabled("MR3: реализуй тест и удали эту строку")
     @DisplayName("Markdown-отчёт содержит заголовок и таблицы")
-    void markdownReportHasHeaderAndTables() {
-        fail("Тест не реализован");
+    void markdownReportHasHeaderAndTables() throws IOException {
+        Path report = tempDir.resolve("report.md");
+
+        var result = run("--output-format", "markdown", "--output-path", report.toString());
+
+        assertThat(result.exitCode()).as("CLI завершился с ошибкой: %s", result).isZero();
+
+        String markdown = Files.readString(report);
+
+        assertThat(markdown).startsWith("# ");
+        assertThat(markdown).contains("|---");
+        assertThat(markdown).contains("Всего запросов");
+        assertThat(markdown).contains("300");
+        assertThat(markdown).contains("500");
+        assertThat(markdown).contains("/api/v1/cards");
+        assertThat(markdown).contains(SIZES_LOG);
     }
 
     @Test
-    @Disabled("MR3: реализуй тест и удали эту строку")
     @DisplayName("Существующий файл отчёта не перезаписывается -> ошибка")
-    void existingOutputFileIsNotOverwritten() {
-        fail("Тест не реализован");
+    void existingOutputFileIsNotOverwritten() throws IOException {
+        Path existing = tempDir.resolve("existing.json");
+        Files.writeString(existing, "sentinel");
+
+        var result = run("--output-format", "json", "--output-path", existing.toString());
+
+        assertThat(result.exitCode())
+                .as("Существующий output-файл должен давать exit code 2: %s", result)
+                .isEqualTo(2);
+        assertThat(existing).hasContent("sentinel");
     }
 
     @Test
-    @Disabled("MR3: реализуй тест и удали эту строку")
     @DisplayName("Успешный запуск -> exit code 0")
-    void successfulRunExitsWithZero() {
-        fail("Тест не реализован");
+    void successfulRunExitsWithZero() throws IOException {
+        Path report = tempDir.resolve("success.json");
+
+        var result = run("--output-format", "json", "--output-path", report.toString());
+
+        assertThat(result.exitCode()).as("CLI завершился с ошибкой: %s", result).isZero();
+        assertThat(report).exists();
+        assertThat(readJson(report).get("totalRequestsCount").asLong()).isEqualTo(5);
     }
 
     @Test
-    @Disabled("MR3: реализуй тест и удали эту строку")
     @DisplayName("Некорректное использование -> exit code 2, а не 1")
-    void misuseExitsWithTwoNotOne() {
-        fail("Тест не реализован");
+    void misuseExitsWithTwoNotOne() throws IOException {
+        Path existing = tempDir.resolve("existing.json");
+        Files.writeString(existing, "sentinel");
+
+        assertThat(CliRunner.run().exitCode())
+                .as("не передан обязательный --path")
+                .isEqualTo(2);
+
+        assertThat(CliRunner.run("--path", SAMPLES.resolve("no-such-file.log").toString())
+                        .exitCode())
+                .as("несуществующий локальный файл")
+                .isEqualTo(2);
+
+        assertThat(run("--from", "2025-03-02", "--to", "2025-03-01").exitCode())
+                .as("--from больше --to")
+                .isEqualTo(2);
+
+        assertThat(run(
+                                "--output-format",
+                                "json",
+                                "--output-path",
+                                tempDir.resolve("report.md").toString())
+                        .exitCode())
+                .as("расширение отчёта не соответствует формату")
+                .isEqualTo(2);
+
+        assertThat(run("--output-format", "json", "--output-path", existing.toString())
+                        .exitCode())
+                .as("output-файл уже существует")
+                .isEqualTo(2);
+    }
+
+    /** Запускает CLI на эталонном файле с дополнительными аргументами. */
+    private static CliRunner.Result run(String... extraArgs) {
+        List<String> args = new ArrayList<>();
+        args.add("--path");
+        args.add(SAMPLES.resolve(SIZES_LOG).toString());
+        args.addAll(List.of(extraArgs));
+
+        return CliRunner.run(args.toArray(String[]::new));
+    }
+
+    /** Читает JSON-отчёт, записанный CLI. */
+    private static JsonNode readJson(Path report) throws IOException {
+        return MAPPER.readTree(Files.readString(report));
     }
 }

@@ -1,18 +1,20 @@
 package academy.incidentradar.formatters;
 
 import academy.incidentradar.model.Statistics;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 public class MarkdownOutputFormatter implements OutputFormatter {
 
     @Override
-    public String format(Statistics stat) {
+    public String format(Statistics stat, List<String> files) {
         StringBuilder sb = new StringBuilder();
 
         sb.append("# Отчёт Incident Radar\n\n");
 
         sb.append("## Общая статистика\n\n");
+        sb.append("### Файлы: ").append(files).append('\n');
         sb.append("| Показатель | Значение |\n");
         sb.append("|:---|---:|\n");
 
