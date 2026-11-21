@@ -15,7 +15,7 @@ public final class LineParser {
         return lines.map(LogParser::parse)
                 .flatMap(parsedLine -> {
                     if (parsedLine.isEmpty()) {
-                        LOG.warn("Skipped malformed log line");
+                        LOG.warn("skipped malformed log line");
                     }
                     return parsedLine.stream();
                 })

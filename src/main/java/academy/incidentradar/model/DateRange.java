@@ -1,12 +1,13 @@
 package academy.incidentradar.model;
 
+import academy.incidentradar.exception.UsageException;
 import java.time.LocalDate;
 import org.jspecify.annotations.Nullable;
 
 public record DateRange(@Nullable LocalDate from, @Nullable LocalDate to) {
     public DateRange {
         if (from != null && to != null && !from.isBefore(to)) {
-            throw new IllegalArgumentException("--from must not be later than --to");
+            throw new UsageException("--from must not be later than --to");
         }
     }
 

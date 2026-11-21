@@ -111,6 +111,40 @@ class LogSourceTest {
         assertThat(report).doesNotExist();
     }
 
+    @Test
+    @DisplayName("URL вернул 500 -> exit code 2")
+    void remote500ExitsWithTwo() throws IOException {
+        Path report = tempDir.resolve("server-error.json");
+
+        var result = CliRunner.run(
+                "--path", serve(500, "boom"), "--output-format", "json", "--output-path", report.toString());
+
+        assertThat(result.exitCode()).isEqualTo(2);
+        assertThat(report).doesNotExist();
+    }
+
+    @Test
+    @DisplayName("Glob-маска без совпадений -> exit code 2")
+    void globWithoutMatchesExitsWithTwo() {
+        var result = CliRunner.run("--path", SAMPLES.resolve("missing-*.log").toString());
+
+        assertThat(result.exitCode()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Файл .txt читается")
+    void readsTxtFile() throws IOException {
+        Path txt = tempDir.resolve("copy.txt");
+        Files.copy(SAMPLES.resolve("reference-codes.log"), txt);
+        Path report = tempDir.resolve("txt.json");
+
+        var result =
+                CliRunner.run("--path", txt.toString(), "--output-format", "json", "--output-path", report.toString());
+
+        assertThat(result.exitCode()).isZero();
+        assertThat(readJson(report).get("totalRequestsCount").asLong()).isEqualTo(6);
+    }
+
     /** Поднимает тестовый сервер на свободном порту и возвращает URL: на любой запрос отдаёт заданный код и тело. */
     private String serve(int status, String body) throws IOException {
         HttpServer httpServer = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);

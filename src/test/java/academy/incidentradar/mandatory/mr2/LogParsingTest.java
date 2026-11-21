@@ -76,7 +76,7 @@ class LogParsingTest {
                 report.toString());
 
         assertThat(result.exitCode()).isZero();
-        assertThat(result.stderr()).contains("Skipped malformed log line");
+        assertThat(result.stderr()).containsIgnoringCase("skipped malformed log line");
         assertThat(MAPPER.readTree(Files.readString(report))
                         .get("totalRequestsCount")
                         .asLong())

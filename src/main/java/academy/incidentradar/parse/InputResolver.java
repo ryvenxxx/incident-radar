@@ -29,18 +29,22 @@ public final class InputResolver {
 
     private InputResolver() {}
 
-    public static Stream<String> resolve(InputSource inputSource) {
+    /**
+     * Открывает поток строк источника. Список файлов передаётся снаружи, чтобы glob-маска раскрывалась ровно один раз —
+     * он же потом попадает в отчёт.
+     */
+    public static Stream<String> resolve(InputSource inputSource, List<String> files) {
         if (inputSource instanceof LinkSource(URI uri)) {
             return resolveLink(uri);
         }
         if (inputSource instanceof GlobSource(String pattern)) {
-            return resolveGlob(pattern, inputSource.getFiles());
+            return resolveGlob(pattern, files);
         }
         if (inputSource instanceof FileSource(Path path)) {
             return resolveFile(path);
         }
 
-        throw new IllegalArgumentException("Неизвестный источник: " + inputSource);
+        throw new IllegalStateException("Неизвестный источник: " + inputSource);
     }
 
     private static Stream<String> resolveGlob(String pattern, List<String> files) {
@@ -60,7 +64,10 @@ public final class InputResolver {
     }
 
     private static Stream<String> resolveLink(URI uri) {
-        HttpRequest request = HttpRequest.newBuilder().uri(uri).build();
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(uri)
+                .timeout(Duration.ofSeconds(TIMEOUT_SEC))
+                .build();
 
         HttpResponse<Stream<String>> response;
         try {

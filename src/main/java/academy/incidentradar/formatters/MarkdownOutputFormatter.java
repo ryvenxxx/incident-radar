@@ -13,15 +13,26 @@ public class MarkdownOutputFormatter implements OutputFormatter {
 
         sb.append("# Отчёт Incident Radar\n\n");
 
+        sb.append("## Файлы\n\n");
+        sb.append("| Файл |\n");
+        sb.append("|---|\n");
+        if (files.isEmpty()) {
+            sb.append("| нет данных |\n");
+        } else {
+            for (String file : files) {
+                sb.append("| ").append(escapeMarkdown(file)).append(" |\n");
+            }
+        }
+        sb.append('\n');
+
         sb.append("## Общая статистика\n\n");
-        sb.append("### Файлы: ").append(files).append('\n');
         sb.append("| Показатель | Значение |\n");
         sb.append("|:---|---:|\n");
 
         sb.append("| Всего запросов | ").append(stat.totalRequestsCount()).append(" |\n");
 
         sb.append("| Средний размер ответа | ")
-                .append(String.format(Locale.forLanguageTag("ru-RU"), "%.2f", stat.averageResponseSize()))
+                .append(String.format(Locale.ROOT, "%.2f", stat.averageResponseSize()))
                 .append(" байт |\n");
 
         sb.append("| Максимальный размер ответа | ")

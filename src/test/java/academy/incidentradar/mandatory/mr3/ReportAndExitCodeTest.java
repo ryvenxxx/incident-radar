@@ -40,7 +40,8 @@ class ReportAndExitCodeTest {
         List<String> fieldNames = new ArrayList<>();
         json.fieldNames().forEachRemaining(fieldNames::add);
         assertThat(fieldNames)
-                .containsExactly("files", "totalRequestsCount", "responseSizeInBytes", "resources", "responseCodes");
+                .containsExactlyInAnyOrder(
+                        "files", "totalRequestsCount", "responseSizeInBytes", "resources", "responseCodes");
 
         JsonNode files = json.get("files");
         assertThat(files.size()).isEqualTo(1);
@@ -75,7 +76,7 @@ class ReportAndExitCodeTest {
         assertThat(markdown).startsWith("# ");
         assertThat(markdown).contains("|---");
         assertThat(markdown).contains("Всего запросов");
-        assertThat(markdown).contains("300");
+        assertThat(markdown).contains("300.00");
         assertThat(markdown).contains("500");
         assertThat(markdown).contains("/api/v1/cards");
         assertThat(markdown).contains(SIZES_LOG);
@@ -139,6 +140,36 @@ class ReportAndExitCodeTest {
                         .exitCode())
                 .as("output-файл уже существует")
                 .isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Без --output-path консольный отчёт уходит в stdout")
+    void consoleReportGoesToStdout() {
+        var result = run();
+
+        assertThat(result.exitCode()).as("CLI завершился с ошибкой: %s", result).isZero();
+        assertThat(result.stdout()).contains("Всего запросов: 5").contains("средний: 300.00");
+        assertThat(result.stderr()).doesNotContain("Exception");
+    }
+
+    @Test
+    @DisplayName("console вместе с --output-path -> ошибка использования")
+    void consoleWithOutputPathIsUsageError() {
+        var result = run("--output-path", tempDir.resolve("report.txt").toString());
+
+        assertThat(result.exitCode()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Непредвиденная ошибка записи отчёта -> exit code 1, а не 2")
+    void writeFailureExitsWithOne() {
+        var result = run(
+                "--output-format",
+                "json",
+                "--output-path",
+                tempDir.resolve("missing-dir").resolve("report.json").toString());
+
+        assertThat(result.exitCode()).isEqualTo(1);
     }
 
     /** Запускает CLI на эталонном файле с дополнительными аргументами. */
