@@ -15,7 +15,7 @@ pluginManagement {
     }
 }
 
-rootProject.name = "homework-3-incident-radar"
+rootProject.name = "incident-radar"
 
 dependencyResolutionManagement {
     repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS

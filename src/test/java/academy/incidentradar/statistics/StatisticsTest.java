@@ -1,11 +1,10 @@
-package academy.incidentradar.mandatory.mr2;
+package academy.incidentradar.statistics;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 import academy.incidentradar.model.LogRecord;
 import academy.incidentradar.model.Statistics;
 import academy.incidentradar.parse.LogParser;
-import academy.incidentradar.statistics.StatisticCollector;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -19,8 +18,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** Обязательные тесты: подсчёт статистики. */
-@DisplayName("MR2. Статистика")
+@DisplayName("Статистика")
 class StatisticsTest {
 
     private static final Path SAMPLES = Path.of("samples", "logs");

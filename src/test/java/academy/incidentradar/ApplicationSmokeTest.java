@@ -13,9 +13,9 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** Проверка окружения. Если эти тесты упали — дело в настройке, а не в задании, см. README. */
-@DisplayName("Проверка окружения")
-class TemplateSmokeTest {
+/** Проверяет запуск приложения и доступность файлов примера. */
+@DisplayName("Запуск и файлы примера")
+class ApplicationSmokeTest {
 
     private static final Path SAMPLES = Path.of("samples", "logs");
     private static final int EXPECTED_BULK_LINES = 3000;
@@ -40,7 +40,7 @@ class TemplateSmokeTest {
     void bundledSampleLogsAreIntact() {
         var lines = Stream.of("access-2025-03-01.log", "access-2025-03-02.log")
                 .map(SAMPLES::resolve)
-                .flatMap(TemplateSmokeTest::readLines)
+                .flatMap(ApplicationSmokeTest::readLines)
                 .toList();
 
         assertThat(lines)

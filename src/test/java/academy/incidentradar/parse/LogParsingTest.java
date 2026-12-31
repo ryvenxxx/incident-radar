@@ -1,9 +1,8 @@
-package academy.incidentradar.mandatory.mr2;
+package academy.incidentradar.parse;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 import academy.incidentradar.model.LogRecord;
-import academy.incidentradar.parse.LogParser;
 import academy.incidentradar.support.CliRunner;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -14,8 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** Обязательные тесты: разбор строки лога. */
-@DisplayName("MR2. Парсер строки лога")
+@DisplayName("Парсер строки лога")
 class LogParsingTest {
 
     private static final Path SAMPLES = Path.of("samples", "logs");

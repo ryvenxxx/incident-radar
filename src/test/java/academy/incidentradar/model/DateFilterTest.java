@@ -1,8 +1,7 @@
-package academy.incidentradar.mandatory.mr2;
+package academy.incidentradar.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import academy.incidentradar.model.DateRange;
 import academy.incidentradar.support.CliRunner;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -15,8 +14,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** Обязательные тесты: фильтрация по датам. */
-@DisplayName("MR2. Фильтр по датам")
+@DisplayName("Фильтр по датам")
 class DateFilterTest {
 
     private static final Path SAMPLES = Path.of("samples", "logs");

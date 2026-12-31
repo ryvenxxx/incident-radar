@@ -1,4 +1,4 @@
-package academy.incidentradar.mandatory.mr1;
+package academy.incidentradar.cli;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -10,8 +10,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** Обязательные тесты: валидация аргументов командной строки. */
-@DisplayName("MR1. Валидация аргументов CLI")
+@DisplayName("Валидация аргументов CLI")
 class CliValidationTest {
     private static final Path SAMPLES = Path.of("samples", "logs");
 

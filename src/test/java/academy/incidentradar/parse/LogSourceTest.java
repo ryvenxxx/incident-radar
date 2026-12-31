@@ -1,4 +1,4 @@
-package academy.incidentradar.mandatory.mr1;
+package academy.incidentradar.parse;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -17,8 +17,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** Обязательные тесты: источники логов. */
-@DisplayName("MR1. Источники логов")
+@DisplayName("Источники логов")
 class LogSourceTest {
 
     private static final Path SAMPLES = Path.of("samples", "logs");

@@ -1,4 +1,4 @@
-package academy.incidentradar.mandatory.mr3;
+package academy.incidentradar.cli;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -14,7 +14,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-@DisplayName("MR3. Отчёты и коды возврата")
+@DisplayName("Отчёты и коды возврата")
 class ReportAndExitCodeTest {
 
     private static final Path SAMPLES = Path.of("samples", "logs");
